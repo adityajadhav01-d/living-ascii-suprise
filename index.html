@@ -10,26 +10,10 @@
       color: #fff;
       font-family: monospace;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100vh;
       overflow: hidden;
-    }
-    #controls {
-      position: fixed;
-      top: 15px;
-      left: 15px;
-      z-index: 10;
-      background: rgba(20, 20, 20, 0.8);
-      padding: 10px 15px;
-      border-radius: 8px;
-      border: 1px solid #333;
-      font-family: sans-serif;
-      font-size: 14px;
-    }
-    input[type="file"] {
-      color: #fff;
     }
     canvas {
       display: block;
@@ -38,56 +22,38 @@
 </head>
 <body>
 
-  <div id="controls">
-    <label for="upload">Upload Photo: </label>
-    <input type="file" id="upload" accept="image/*">
-  </div>
-
   <canvas id="asciiCanvas"></canvas>
 
   <script>
     const canvas = document.getElementById('asciiCanvas');
     const ctx = canvas.getContext('2d');
-    const upload = document.getElementById('upload');
 
-    // ASCII characters ordered from dark to light
     const chars = " .:-=+*#%@";
     let particles = [];
     let mouse = { x: -1000, y: -1000 };
     let time = 0;
 
-    // Track mouse movement
     window.addEventListener('mousemove', (e) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     });
-
-    window.addEventListener('mouseleave', () => {
-      mouse.x = -1000;
-      mouse.y = -1000;
+    window.addEventListener('touchmove', (e) => {
+      mouse.x = e.touches[0].clientX;
+      mouse.y = e.touches[0].clientY;
     });
+    window.addEventListener('mouseleave', () => { mouse.x = -1000; mouse.y = -1000; });
+    window.addEventListener('touchend', () => { mouse.x = -1000; mouse.y = -1000; });
 
-    // Process image upon upload
-    upload.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => initAscii(img);
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
+    const img = new Image();
+    img.src = 'photo.jpg.jpeg';
+    img.onload = () => initAscii(img);
 
     function initAscii(img) {
       particles = [];
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      // Scale image dimensions to fit the screen
-      const step = 8; // Spacing between characters (decrease for higher detail)
+      const step = 7;
       const cols = Math.floor(canvas.width / step);
       const rows = Math.floor(canvas.height / step);
 
@@ -107,7 +73,6 @@
       offsetX = Math.floor((cols - drawCols) / 2);
       offsetY = Math.floor((rows - drawRows) / 2);
 
-      // Temporary canvas to extract pixel data
       const tempCanvas = document.createElement('canvas');
       const tempCtx = tempCanvas.getContext('2d');
       tempCanvas.width = drawCols;
@@ -126,16 +91,14 @@
 
           if (a > 128) {
             const brightness = (r + g + b) / 3;
-            if (brightness > 25) { // Skip very dark background pixels
+            if (brightness > 25) {
               const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
-              const char = chars[charIndex];
-
               particles.push({
                 baseX: (x + offsetX) * step,
                 baseY: (y + offsetY) * step,
                 x: (x + offsetX) * step,
                 y: (y + offsetY) * step,
-                char: char,
+                char: chars[charIndex],
                 brightness: brightness
               });
             }
@@ -148,25 +111,20 @@
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.font = 'bold 9px monospace';
+      ctx.font = 'bold 8px monospace';
       time += 0.05;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-
-        // Subtle wave ("living") motion
         const waveX = Math.sin(time + p.baseY * 0.03) * 1.5;
         const waveY = Math.cos(time + p.baseX * 0.03) * 1.5;
 
-        // Repel characters when the mouse cursor gets close
         const dx = mouse.x - p.baseX;
         const dy = mouse.y - p.baseY;
         const dist = Math.sqrt(dx * dx + dy * dy);
         const maxDist = 80;
 
-        let pushX = 0;
-        let pushY = 0;
-
+        let pushX = 0, pushY = 0;
         if (dist < maxDist) {
           const force = (maxDist - dist) / maxDist;
           pushX = -(dx / dist) * force * 25;
@@ -182,6 +140,10 @@
 
       requestAnimationFrame(animate);
     }
+
+    window.addEventListener('resize', () => {
+      if (img.complete) initAscii(img);
+    });
 
     animate();
   </script>
