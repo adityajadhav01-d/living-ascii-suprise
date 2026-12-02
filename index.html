@@ -91,7 +91,7 @@
 
           if (a > 128) {
             const brightness = (r + g + b) / 3;
-            if (brightness > 25) {
+            if (brightness > 20) {
               const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
               particles.push({
                 baseX: (x + offsetX) * step,
@@ -99,7 +99,7 @@
                 x: (x + offsetX) * step,
                 y: (y + offsetY) * step,
                 char: chars[charIndex],
-                brightness: brightness
+                color: `rgb(${r}, ${g}, ${b})`
               });
             }
           }
@@ -134,7 +134,7 @@
         p.x = p.baseX + waveX + pushX;
         p.y = p.baseY + waveY + pushY;
 
-        ctx.fillStyle = `rgb(${p.brightness}, ${p.brightness}, ${p.brightness})`;
+        ctx.fillStyle = p.color;
         ctx.fillText(p.char, p.x, p.y);
       }
 
